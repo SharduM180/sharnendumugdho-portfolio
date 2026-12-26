@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Portfolio Admin | SharnenduMugdho</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="admin.css"></head>
+<body>
+  <header class="site-header admin-header"><a class="brand" href="index.html">SM<span>.</span></a><a class="btn btn-ghost" href="index.html">View portfolio ↗</a></header>
+  <main class="admin-wrap">
+    <section class="admin-card glass-card" id="loginPanel"><p class="eyebrow">PRIVATE DASHBOARD</p><h1>Portfolio Admin</h1><p class="muted">Sign in with your approved Google account to manage your portfolio.</p><button class="btn btn-primary" id="loginBtn">Continue with Google</button><p class="form-status" id="loginStatus"></p></section>
+    <section class="admin-card glass-card hidden" id="dashboard">
+      <div class="dash-top"><div><p class="eyebrow">CONTROL CENTER</p><h1>Manage portfolio</h1><p class="muted" id="signedIn"></p></div><button class="btn btn-ghost" id="logoutBtn">Sign out</button></div>
+      <form id="profileForm" class="admin-form">
+        <label>Profile photo<input id="photoInput" type="file" accept="image/*"></label><img id="photoPreview" class="photo-preview" src="assets/profile-placeholder.svg" alt="Photo preview">
+        <label>About me<textarea id="aboutInput" rows="3">আমি একজন Aspiring Full Stack Developer।</textarea></label>
+        <label>Skills (comma separated)<input id="skillsInput" value="HTML, CSS, JavaScript"></label>
+        <label>Social links (comma separated)<input id="socialInput" placeholder="LinkedIn URL, GitHub URL, Instagram URL..."></label>
+        <label>RGB border colours (comma separated hex colours)<input id="colorsInput" value="#ff4bc8, #7b5cff, #33e7cf, #f6d36f"></label>
+        <div class="admin-subhead"><h2>Projects</h2><p class="muted">Add one project at a time. You can add more later.</p></div>
+        <label>Project title<input id="projectTitle" placeholder="Project name"></label>
+        <label>Project description<textarea id="projectDescription" rows="2" placeholder="What does it do?"></textarea></label>
+        <label>Project URL<input id="projectUrl" type="url" placeholder="https://..."></label>
+        <button class="btn btn-ghost" type="button" id="addProjectBtn">Add project to list</button><div id="projectList" class="project-list"></div>
+        <button class="btn btn-primary save-btn" type="submit" id="saveBtn">Save changes</button><p class="form-status" id="saveStatus"></p>
+      </form>
+    </section>
+  </main>
+  <script type="module" src="admin.js"></script>
+</body></html>
