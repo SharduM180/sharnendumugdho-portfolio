@@ -1,9 +1,11 @@
 // @ts-nocheck
+
 import {
   auth,
   db,
   googleProvider,
-  signInWithPopup,
+  signInWithRedirect,
+  getRedirectResult,
   signOut,
   onAuthStateChanged,
   doc,
@@ -44,43 +46,59 @@ let projects = [];
 let photoData = "";
 
 function showStatus(element, message) {
-  element.textContent = message;
+  if (element) element.textContent = message;
 }
 
+// Admin verification
 function isAdmin(user) {
-  return user &&
+  return !!(
+    user &&
     user.email === ADMIN_EMAIL &&
-    user.emailVerified;
+    user.emailVerified
+  );
 }
 
-// Google login
+// Google Redirect Login
 loginBtn.addEventListener("click", async () => {
-  showStatus(loginStatus, "Signing in...");
-
   try {
-    const result = await signInWithPopup(auth, googleProvider);
+    loginBtn.disabled = true;
+    showStatus(loginStatus, "Google login চালু হচ্ছে...");
 
-    if (!isAdmin(result.user)) {
-      await signOut(auth);
-      showStatus(loginStatus, "এই Google account অনুমোদিত নয়।");
-    }
+    await signInWithRedirect(auth, googleProvider);
+
   } catch (error) {
-    showStatus(loginStatus, error.message);
+    loginBtn.disabled = false;
+    showStatus(loginStatus, "Login error: " + error.message);
   }
+});
+
+// Receive Google redirect result
+getRedirectResult(auth).catch((error) => {
+  showStatus(loginStatus, "Login error: " + error.message);
 });
 
 // Logout
 logoutBtn.addEventListener("click", async () => {
-  await signOut(auth);
+  try {
+    await signOut(auth);
+    showStatus(loginStatus, "Successfully signed out.");
+  } catch (error) {
+    showStatus(loginStatus, "Logout error: " + error.message);
+  }
 });
 
 // Login state
 onAuthStateChanged(auth, async (user) => {
+
   if (!isAdmin(user)) {
     loginPanel.classList.remove("hidden");
     dashboard.classList.add("hidden");
 
-    if (user) await signOut(auth);
+    if (user) {
+      await signOut(auth);
+      showStatus(loginStatus, "এই Google account অনুমোদিত নয়।");
+    }
+
     return;
   }
 
@@ -106,7 +124,10 @@ async function loadPortfolio() {
     socialInput.value = (data.socials || []).join(", ");
     colorsInput.value = (data.colors || []).join(", ");
 
-    projects = Array.isArray(data.projects) ? data.projects : [];
+    projects = Array.isArray(data.projects)
+      ? data.projects
+      : [];
+
     photoData = data.photoData || "";
 
     if (photoData) {
@@ -114,6 +135,7 @@ async function loadPortfolio() {
     }
 
     renderProjects();
+
   } catch (error) {
     showStatus(saveStatus, "Load error: " + error.message);
   }
@@ -134,6 +156,7 @@ async function compressImage(file) {
   }
 
   const maxSide = 650;
+
   const scale = Math.min(
     1,
     maxSide / Math.max(bitmap.width, bitmap.height)
@@ -145,7 +168,14 @@ async function compressImage(file) {
   canvas.height = Math.round(bitmap.height * scale);
 
   const ctx = canvas.getContext("2d");
-  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+
+  ctx.drawImage(
+    bitmap,
+    0,
+    0,
+    canvas.width,
+    canvas.height
+  );
 
   bitmap.close();
 
@@ -176,7 +206,11 @@ photoInput.addEventListener("change", async () => {
     photoData = await compressImage(file);
     photoPreview.src = photoData;
 
-    showStatus(saveStatus, "ছবি নির্বাচন হয়েছে। এবার Save changes চাপো।");
+    showStatus(
+      saveStatus,
+      "ছবি নির্বাচন হয়েছে। এবার Save changes চাপো।"
+    );
+
   } catch (error) {
     photoInput.value = "";
     showStatus(saveStatus, error.message);
@@ -228,13 +262,18 @@ addProjectBtn.addEventListener("click", () => {
     return;
   }
 
-  projects.push({ title, description, url });
+  projects.push({
+    title,
+    description,
+    url
+  });
 
   projectTitle.value = "";
   projectDescription.value = "";
   projectUrl.value = "";
 
   renderProjects();
+
   showStatus(saveStatus, "Project list-এ যোগ হয়েছে।");
 });
 
@@ -255,18 +294,35 @@ profileForm.addEventListener("submit", async (event) => {
   try {
     const data = {
       about: aboutInput.value.trim(),
-      skills: skillsInput.value.split(",").map(x => x.trim()).filter(Boolean),
-      socials: socialInput.value.split(",").map(x => x.trim()).filter(Boolean),
-      colors: colorsInput.value.split(",").map(x => x.trim()).filter(Boolean),
+
+      skills: skillsInput.value
+        .split(",")
+        .map(x => x.trim())
+        .filter(Boolean),
+
+      socials: socialInput.value
+        .split(",")
+        .map(x => x.trim())
+        .filter(Boolean),
+
+      colors: colorsInput.value
+        .split(",")
+        .map(x => x.trim())
+        .filter(Boolean),
+
       projects,
       photoData
     };
 
-    await setDoc(portfolioRef, data, { merge: true });
+    await setDoc(portfolioRef, data, {
+      merge: true
+    });
 
     showStatus(saveStatus, "সফলভাবে Save হয়েছে!");
+
   } catch (error) {
     showStatus(saveStatus, "Save failed: " + error.message);
+
   } finally {
     saveBtn.disabled = false;
   }
